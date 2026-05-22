@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Gerador de Laudo Radiográfico Veterinário</title>
+
+<style>
+
+@page{
+    size:A4;
+    margin:10mm;
+}
+
+body{
+    margin:0;
+    background:#edf2f7;
+    font-family:Arial,sans-serif;
+    color:#263238;
+}
+
+.container{
+    max-width:1100px;
+    margin:20px auto;
+    background:white;
+    border-radius:22px;
+    padding:30px;
+    box-shadow:0 4px 24px rgba(0,0,0,.08);
+}
+
+.header{
+    margin-bottom:25px;
+}
+
+.header h1{
+    margin:0;
+    font-size:30px;
+    color:#1565c0;
+}
+
+.subtitle{
+    color:#607d8b;
+    margin-top:6px;
+}
+
+.section{
+    margin-bottom:28px;
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:14px;
+}
+
+.field{
+    display:flex;
+    flex-direction:column;
+}
+
+.field label{
+    font-size:12px;
+    font-weight:700;
+    margin-bottom:5px;
+    color:#455a64;
+}
+
+input,
+select,
+textarea{
+    border:1px solid #cfd8dc;
+    border-radius:12px;
+    padding:11px;
+    font-size:14px;
+    width:100%;
+    box-sizing:border-box;
+}
+
+textarea{
+    min-height:90px;
+    resize:vertical;
+}
+
+.toolbar{
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+    margin-bottom:20px;
+}
+
+.toolbar select{
+    max-width:280px;
+}
+
+.odontograma{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+}
+
+.row{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+}
+
+.row-title{
+    width:150px;
+    font-weight:700;
+    color:#455a64;
+}
+
+.tooth{
+    width:44px;
+    height:44px;
+    border-radius:12px;
+    border:2px solid #90a4ae;
+    background:white;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:11px;
+    cursor:pointer;
+    transition:.2s;
+}
+
+.tooth:hover{
+    transform:scale(1.05);
+}
+
+.tooth.selected{
+    background:#42a5f5;
+    border-color:#42a5f5;
+    color:white;
+}
+
+.tooth.alert{
+    background:#ef5350;
+    border-color:#ef5350;
+    color:white;
+}
+
+.tooth.extracted{
+    background:#616161;
+    border-color:#616161;
+    color:white;
+}
+
+.images{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:10px;
+}
+
+.image-box{
+    border:2px dashed #cfd8dc;
+    border-radius:14px;
+    height:120px;
+    overflow:hidden;
+    position:relative;
+    background:#fafafa;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+
+.image-box img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+}
+
+.image-box input{
+    position:absolute;
+    inset:0;
+    opacity:0;
+    cursor:pointer;
+}
+
+.laudo{
+    background:#fafafa;
+    border:1px solid #e0e0e0;
+    border-radius:16px;
+    padding:24px;
+    line-height:1.7;
+    white-space:pre-line;
+    font-size:15px;
+}
+
+.buttons{
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+}
+
+button{
+    border:none;
+    background:#1565c0;
+    color:white;
+    padding:13px 20px;
+    border-radius:12px;
+    cursor:pointer;
+    font-weight:700;
+}
+
+button:hover{
+    opacity:.92;
+}
+
+.assinatura{
+    margin-top:50px;
+    text-align:center;
+}
+
+.assinatura input{
+    border:none;
+    border-bottom:1px solid #999;
+    border-radius:0;
+    max-width:300px;
+    text-align:center;
+    background:transparent;
+}
+
+.print-hide{
+    display:block;
+}
+
+@media print{
+
+    body{
+        background:white;
+    }
+
+    .container{
+        box-shadow:none;
+        border-radius:0;
+        padding:0;
+        max-width:100%;
+    }
+
+    .print-hide{
+        display:none !important;
+    }
+
+    input,
+    select,
+    textarea{
+        border:none;
+        background:transparent;
+        padding:0;
+    }
+
+    button{
+        display:none;
+    }
+
+    .image-box{
+        border:none;
+    }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="header">
+
+<h1>Laudo Radiográfico Odontológico Veterinário</h1>
+
+<div class="subtitle">
+Radiologia Odontológica Veterinária
+</div>
+
+</div>
+
+<div class="section">
+
+<div class="grid">
+
+<div class="field">
+<label>Paciente</label>
+<input type="text">
+</div>
+
+<div class="field">
+<label>Tutor</label>
+<input type="text">
+</div>
+
+<div class="field">
+<label>Espécie</label>
+
+<select id="species" onchange="renderTeeth()">
+<option value="cao">Canino</option>
+<option value="gato">Felino</option>
+</select>
+
+</div>
+
+<div class="field">
+<label>Raça</label>
+<input type="text">
+</div>
+
+<div class="field">
+<label>Idade</label>
+<input type="text">
+</div>
+
+<div class="field">
+<label>Peso</label>
+<input type="text">
+</div>
+
+<div class="field">
+<label>Data</label>
+<input type="date">
+</div>
+
+<div class="field">
+<label>Bairro / Unidade</label>
+<input type="text">
+</div>
+
+<div class="field">
+<label>Procedimento</label>
+<input type="text">
+</div>
+
+</div>
+
+</div>
+
+<div class="section print-hide">
+
+<h2>Odontograma</h2>
+
+<div class="toolbar">
+
+<select id="statusMode">
+
+<option value="selected">Radiografado</option>
+
+<option value="alert">Alteração</option>
+
+<option value="extracted">Extraído</option>
+
+</select>
+
+<select id="alteration">
+
+<option value="">Selecionar alteração</option>
+
+<option value="lesao_coroa">Lesão de reabsorção coronária</option>
+
+<option value="periodontal">Doença periodontal</option>
+
+<option value="mobilidade">Mobilidade dentária</option>
+
+<option value="periapical">Lesão periapical</option>
+
+<option value="fratura">Fratura dentária</option>
+
+<option value="raiz">Raiz residual</option>
+
+<option value="complexo">Complexo gengivoestomatite</option>
+
+</select>
+
+</div>
+
+<div class="odontograma" id="odontograma"></div>
+
+</div>
+
+<div class="section">
+
+<h2>Imagens Radiográficas</h2>
+
+<div class="images">
+
+<label class="image-box">
+<input type="file" accept="image/*" onchange="preview(event,0)" class="print-hide">
+<img id="img0">
+</label>
+
+<label class="image-box">
+<input type="file" accept="image/*" onchange="preview(event,1)" class="print-hide">
+<img id="img1">
+</label>
+
+<label class="image-box">
+<input type="file" accept="image/*" onchange="preview(event,2)" class="print-hide">
+<img id="img2">
+</label>
+
+<label class="image-box">
+<input type="file" accept="image/*" onchange="preview(event,3)" class="print-hide">
+<img id="img3">
+</label>
+
+<label class="image-box">
+<input type="file" accept="image/*" onchange="preview(event,4)" class="print-hide">
+<img id="img4">
+</label>
+
+<label class="image-box">
+<input type="file" accept="image/*" onchange="preview(event,5)" class="print-hide">
+<img id="img5">
+</label>
+
+<label class="image-box">
+<input type="file" accept="image/*" onchange="preview(event,6)" class="print-hide">
+<img id="img6">
+</label>
+
+<label class="image-box">
+<input type="file" accept="image/*" onchange="preview(event,7)" class="print-hide">
+<img id="img7">
+</label>
+
+</div>
+
+</div>
+
+<div class="section">
+
+<h2>Laudo Radiográfico</h2>
+
+<div class="laudo" id="laudo"></div>
+
+</div>
+
+<div class="section">
+
+<h2>Observações</h2>
+
+<textarea placeholder="Observações adicionais"></textarea>
+
+</div>
+
+<div class="assinatura">
+
+<div style="margin-bottom:10px;">
+Médica Veterinária
+</div>
+
+<input type="text" placeholder="Nome">
+
+<br><br>
+
+<input type="text" placeholder="CRMV">
+
+</div>
+
+<div class="buttons print-hide">
+
+<button onclick="montarLaudo()">
+Atualizar Laudo
+</button>
+
+<button onclick="window.print()">
+Gerar PDF / Imprimir
+</button>
+
+</div>
+
+</div>
+
+<script>
+
+const alteracoesSelecionadas = [];
+
+function adicionarAlteracao(dente,tipo){
+
+alteracoesSelecionadas.push({
+dente,
+tipo
+});
+
+montarLaudo();
+
+}
+
+function agruparPorTipo(){
+
+const grupos = {};
+
+alteracoesSelecionadas.forEach(item=>{
+
+if(!grupos[item.tipo]){
+grupos[item.tipo] = [];
+}
+
+if(!grupos[item.tipo].includes(item.dente)){
+grupos[item.tipo].push(item.dente);
+}
+
+});
+
+return grupos;
+
+}
+
+function montarLaudo(){
+
+let elementos = "Elementos dentários permanentes presentes, sem alterações estruturais evidentes na maioria dos dentes avaliados.";
+
+let raizes = "Contornos radiculares preservados, sem evidência de lesões periapicais nos elementos avaliados.";
+
+let ligamento = "Espaço do ligamento periodontal e lâmina dura preservados, sem alterações significativas.";
+
+let osso = "Altura e densidade do osso alveolar preservadas, sem evidência de reabsorção óssea nos elementos avaliados.";
+
+let furca = "Sem evidência de exposição de furca nos elementos avaliados.";
+
+let outras = "Sem alterações radiográficas adicionais dignas de nota.";
+
+let impressao = "Achados radiográficos sem alterações significativas.";
+
+const grupos = agruparPorTipo();
+
+if(grupos.lesao_coroa){
+
+const dentes = grupos.lesao_coroa.join(", ");
+
+elementos = `Observa-se lesão de reabsorção dentária em coroa dos elementos ${dentes}, com perda de estrutura dentária associada.`;
+
+impressao = `Achados compatíveis com lesão de reabsorção dentária coronária nos elementos ${dentes}.`;
+
+}
+
+if(grupos.periodontal){
+
+const dentes = grupos.periodontal.join(", ");
+
+ligamento = `Perda da definição da lâmina dura e alterações periodontais associadas aos elementos ${dentes}.`;
+
+osso = `Perda óssea alveolar adjacente aos elementos ${dentes}.`;
+
+furca = `Possível comprometimento de furca associado aos elementos ${dentes}.`;
+
+impressao = `Achados compatíveis com doença periodontal envolvendo os elementos ${dentes}.`;
+
+}
+
+if(grupos.mobilidade){
+
+const dentes = grupos.mobilidade.join(", ");
+
+elementos = `Elementos ${dentes} apresentando mobilidade dentária associada a comprometimento periodontal.`;
+
+ligamento = `Alargamento do espaço do ligamento periodontal associado aos elementos ${dentes}.`;
+
+osso = `Perda óssea alveolar adjacente aos elementos ${dentes}.`;
+
+impressao = `Achados compatíveis com mobilidade dentária e doença periodontal nos elementos ${dentes}.`;
+
+}
+
+if(grupos.periapical){
+
+const dentes = grupos.periapical.join(", ");
+
+raizes = `Área de rarefação óssea periapical associada aos elementos ${dentes}.`;
+
+ligamento = `Perda de definição da lâmina dura associada aos elementos ${dentes}.`;
+
+osso = `Rarefação óssea periapical associada aos elementos ${dentes}.`;
+
+impressao = `Achados compatíveis com lesão periapical nos elementos ${dentes}.`;
+
+}
+
+if(grupos.fratura){
+
+const dentes = grupos.fratura.join(", ");
+
+elementos = `Fratura dentária observada nos elementos ${dentes}.`;
+
+impressao = `Achados compatíveis com fratura dentária nos elementos ${dentes}.`;
+
+}
+
+if(grupos.raiz){
+
+const dentes = grupos.raiz.join(", ");
+
+raizes = `Presença de raízes residuais associadas aos elementos ${dentes}.`;
+
+impressao = `Presença de raízes residuais observadas nos elementos ${dentes}.`;
+
+}
+
+if(grupos.complexo){
+
+outras = `Achados compatíveis com complexo gengivoestomatite felina.`;
+
+impressao = `Alterações radiográficas compatíveis com complexo gengivoestomatite felina.`;
+
+}
+
+const texto = `
+
+Arcada avaliada com adequada definição de estruturas mineralizadas, permitindo análise dos elementos dentários e tecidos de suporte.
+
+Elementos dentários:
+${elementos}
+
+Raízes dentárias e região periapical:
+${raizes}
+
+Espaço do ligamento periodontal e lâmina dura:
+${ligamento}
+
+Osso alveolar:
+${osso}
+
+Região de furca:
+${furca}
+
+Outras estruturas:
+${outras}
+
+⸻
+
+Impressão radiográfica
+
+${impressao}
+
+`;
+
+document.getElementById("laudo").innerText = texto;
+
+}
+
+function renderTeeth(){
+
+const especie = document.getElementById('species').value;
+
+const dados = especie === 'cao'
+
+? [
+
+['Maxila direita',['108','107','106','105','104','103','102','101']],
+
+['Maxila esquerda',['201','202','203','204','205','206','207','208','209']],
+
+['Mandíbula direita',['408','407','406','405','404','403','402','401']],
+
+['Mandíbula esquerda',['301','302','303','304','305','306','307','308','309']]
+
+]
+
+: [
+
+['Maxila direita',['107','106','105','104','103','102','101']],
+
+['Maxila esquerda',['201','202','203','204','205','206','207']],
+
+['Mandíbula direita',['407','406','405','404','403','402','401']],
+
+['Mandíbula esquerda',['301','302','303','304','305','306','307']]
+
+];
+
+const odontograma = document.getElementById('odontograma');
+
+odontograma.innerHTML = '';
+
+dados.forEach(grupo=>{
+
+const row = document.createElement('div');
+
+row.className = 'row';
+
+const title = document.createElement('div');
+
+title.className = 'row-title';
+
+title.innerText = grupo[0];
+
+row.appendChild(title);
+
+grupo[1].forEach(num=>{
+
+const tooth = document.createElement('div');
+
+tooth.className = 'tooth';
+
+tooth.innerText = num;
+
+tooth.onclick = ()=>{
+
+const modo = document.getElementById('statusMode').value;
+
+const alteracao = document.getElementById('alteration').value;
+
+tooth.classList.remove('selected','alert','extracted');
+
+if(modo === 'selected'){
+tooth.classList.add('selected');
+}
+
+if(modo === 'alert'){
+tooth.classList.add('alert');
+}
+
+if(modo === 'extracted'){
+tooth.classList.add('extracted');
+}
+
+if(alteracao !== ''){
+adicionarAlteracao(num,alteracao);
+}
+
+};
+
+row.appendChild(tooth);
+
+});
+
+odontograma.appendChild(row);
+
+});
+
+}
+
+function preview(event,index){
+
+const file = event.target.files[0];
+
+if(!file) return;
+
+const reader = new FileReader();
+
+reader.onload = function(e){
+
+document.getElementById('img'+index).src = e.target.result;
+
+}
+
+reader.readAsDataURL(file);
+
+}
+
+renderTeeth();
+
+montarLaudo();
+
+</script>
+
+</body>
+</html>
